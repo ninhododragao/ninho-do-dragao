@@ -1,0 +1,327 @@
+<!doctype html>
+<html lang="pt-PT">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Pedidos · Ninho do Dragão</title>
+<meta name="robots" content="noindex, nofollow">
+<link rel="manifest" href="/painel/manifest.webmanifest">
+<meta name="theme-color" content="#2B4EAF">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Pedidos">
+<link rel="apple-touch-icon" href="/painel/icone-180.png">
+<style>
+  :root { --azul:#2B4EAF; --fundo:#f4f5fa; --texto:#1a1a2e; --cinza:#6b7280; --linha:#e5e7eb; --verde:#16a34a; --vermelho:#dc2626; }
+  * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  body { margin:0; font-family:-apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, sans-serif; background:var(--fundo); color:var(--texto); font-size:16px; }
+  header { position:sticky; top:0; z-index:5; background:var(--azul); color:#fff; padding:calc(env(safe-area-inset-top) + 12px) 16px 12px; display:flex; align-items:center; gap:10px; }
+  header h1 { font-size:20px; margin:0; flex:1; }
+  header button { background:rgba(255,255,255,.18); color:#fff; border:0; border-radius:10px; padding:8px 12px; font-size:15px; }
+  main { padding:12px 14px calc(env(safe-area-inset-bottom) + 24px); max-width:720px; margin:0 auto; }
+  .aviso { background:#fff7ed; border:1px solid #fed7aa; border-radius:12px; padding:12px; font-size:14px; line-height:1.45; margin-bottom:12px; }
+  .aviso b { display:block; margin-bottom:2px; }
+  .aviso button { margin-top:8px; }
+  .filtros { display:flex; gap:8px; overflow-x:auto; margin:4px 0 10px; }
+  .filtros button { flex:0 0 auto; border:1px solid var(--linha); background:#fff; border-radius:999px; padding:8px 14px; font-size:14px; color:#374151; }
+  .filtros button.ativo { background:var(--azul); color:#fff; border-color:var(--azul); }
+  input, select, textarea { width:100%; font:inherit; font-size:16px; padding:11px 12px; border:1.5px solid var(--linha); border-radius:10px; background:#fff; color:var(--texto); }
+  textarea { min-height:80px; resize:vertical; }
+  .pesquisa { margin-bottom:10px; }
+  .cartao { background:#fff; border-radius:14px; padding:13px 14px; margin-bottom:10px; border:1px solid var(--linha); display:block; width:100%; text-align:left; font:inherit; color:inherit; }
+  .cartao .l1 { display:flex; justify-content:space-between; gap:8px; align-items:center; }
+  .cartao .nome { font-weight:700; font-size:17px; }
+  .cartao .prod { color:#374151; font-size:14.5px; margin-top:3px; }
+  .cartao .l3 { display:flex; gap:6px; flex-wrap:wrap; margin-top:8px; font-size:12.5px; color:var(--cinza); align-items:center; }
+  .pill { display:inline-block; border-radius:999px; padding:3px 9px; font-size:12px; font-weight:700; white-space:nowrap; }
+  .e-novo{background:#dbeafe;color:#1e40af}.e-orcamento{background:#fef3c7;color:#92400e}.e-sinal{background:#ede9fe;color:#5b21b6}
+  .e-producao{background:#ffedd5;color:#9a3412}.e-pronto{background:#dcfce7;color:#166534}.e-entregue{background:#f3f4f6;color:#4b5563}.e-cancelado{background:#fee2e2;color:#991b1b}
+  .prazo-urgente { color:var(--vermelho); font-weight:700; }
+  .prazo-perto { color:#b45309; font-weight:700; }
+  .vazio { text-align:center; color:var(--cinza); padding:40px 10px; }
+  .btn { display:inline-flex; align-items:center; justify-content:center; gap:6px; border:0; border-radius:12px; padding:13px 14px; font:inherit; font-weight:700; font-size:15px; text-decoration:none; color:#fff; background:var(--azul); }
+  .btn.verde { background:#25D366; } .btn.cinza { background:#e5e7eb; color:#111827; }
+  .acoes { display:grid; grid-template-columns:2fr 1fr 1fr; gap:8px; margin:12px 0 4px; }
+  /* Ficha do pedido */
+  #ficha { position:fixed; inset:0; background:var(--fundo); z-index:10; overflow-y:auto; display:none; }
+  #ficha.aberta { display:block; }
+  #ficha header button.voltar { background:transparent; padding:6px 4px; font-size:17px; }
+  .bloco { background:#fff; border-radius:14px; border:1px solid var(--linha); padding:4px 14px; margin-bottom:12px; }
+  .linha { display:flex; justify-content:space-between; gap:12px; padding:11px 0; border-bottom:1px solid #f1f2f4; font-size:15px; }
+  .linha:last-child { border-bottom:0; }
+  .linha span:first-child { color:var(--cinza); flex:0 0 auto; }
+  .linha span:last-child { text-align:right; word-break:break-word; }
+  .ideia { white-space:pre-wrap; padding:12px 0; font-size:16px; line-height:1.45; }
+  label.campo { display:block; font-size:13px; font-weight:700; color:#374151; margin:12px 0 6px; }
+  .produto { display:flex; gap:12px; align-items:center; padding:12px 0; }
+  .produto img { width:64px; height:64px; object-fit:contain; background:#fff; border:1px solid var(--linha); border-radius:10px; }
+  .produto .sem { width:64px; height:64px; border-radius:10px; background:#f3f4f6; display:flex; align-items:center; justify-content:center; font-size:26px; }
+  .titulo-bloco { font-size:13px; font-weight:700; color:var(--cinza); text-transform:uppercase; letter-spacing:.04em; margin:16px 4px 6px; }
+  .ok { color:var(--verde); font-weight:700; text-align:center; margin-top:8px; min-height:20px; }
+  #entrar { max-width:380px; margin:60px auto; padding:0 20px; text-align:center; }
+  #entrar img { width:96px; height:96px; border-radius:22px; }
+  #entrar h2 { margin:14px 0 6px; }
+  #entrar p { color:var(--cinza); margin:0 0 18px; }
+  #entrar .btn { width:100%; margin-top:10px; }
+  .erro { color:var(--vermelho); margin-top:10px; min-height:20px; }
+</style>
+</head>
+<body>
+
+<div id="entrar" hidden>
+  <img src="/painel/icone-180.png" alt="">
+  <h2>Pedidos do site</h2>
+  <p>Ninho do Dragão</p>
+  <form id="form-entrar">
+    <input id="senha" type="password" autocomplete="current-password" placeholder="Palavra-passe" required>
+    <button class="btn" type="submit">Entrar</button>
+    <div class="erro" id="erro-entrar"></div>
+  </form>
+</div>
+
+<div id="app" hidden>
+  <header>
+    <h1 id="titulo">Pedidos</h1>
+    <button id="atualizar" aria-label="Atualizar">↻</button>
+  </header>
+  <main>
+    <div id="avisos"></div>
+    <input class="pesquisa" id="pesquisa" type="search" placeholder="Procurar nome, telefone, produto…">
+    <div class="filtros" id="filtros">
+      <button data-f="ativos" class="ativo">A tratar</button>
+      <button data-f="novo">Novos</button>
+      <button data-f="todos">Todos</button>
+      <button data-f="fechados">Entregues / cancelados</button>
+    </div>
+    <div id="lista"></div>
+  </main>
+</div>
+
+<div id="ficha"></div>
+
+<script>
+const ESTADOS = {
+  novo: "Novo", orcamento: "Orçamento enviado", sinal: "Sinal pago", producao: "Em produção",
+  pronto: "Pronto", entregue: "Entregue", cancelado: "Cancelado",
+};
+const ATIVOS = ["novo", "orcamento", "sinal", "producao", "pronto"];
+let pedidos = [], produtos = {}, vapid = "", filtro = "ativos";
+
+const guardar = (k, v) => { try { v == null ? localStorage.removeItem(k) : localStorage.setItem(k, v); } catch {} };
+const ler = k => { try { return localStorage.getItem(k); } catch { return null; } };
+let senha = ler("painel-senha") || "";
+
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const dataPT = iso => iso ? iso.slice(0, 10).split("-").reverse().join("/") : "";
+const horaPT = iso => iso ? new Date(iso).toLocaleString("pt-PT", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }) : "";
+const codigo = p => (p.produto.match(/\((ND-[A-Z0-9-]+)\)/) || [])[1] || "";
+const telIntl = t => { const d = String(t || "").replace(/\D/g, ""); return d.length === 9 ? "351" + d : d; };
+const instalada = () => window.matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
+
+function diasAte(iso) {
+  if (!iso) return null;
+  const hoje = new Date(); hoje.setHours(0, 0, 0, 0);
+  return Math.round((new Date(iso + "T00:00:00") - hoje) / 86400000);
+}
+function prazoHTML(p) {
+  const d = diasAte(p.data);
+  if (d === null) return "";
+  if (["entregue", "cancelado"].includes(p.estado)) return `<span>Para ${dataPT(p.data)}</span>`;
+  const txt = d < 0 ? `Atrasado (${dataPT(p.data)})` : d === 0 ? "É para hoje!" : d === 1 ? "É para amanhã" : `Faltam ${d} dias (${dataPT(p.data)})`;
+  const cls = d <= 2 ? "prazo-urgente" : d <= 7 ? "prazo-perto" : "";
+  return `<span class="${cls}">⏰ ${txt}</span>`;
+}
+
+async function api(metodo = "GET", corpo, query = "") {
+  const r = await fetch("/api/painel" + query, {
+    method: metodo,
+    headers: { "x-senha": senha, ...(corpo ? { "Content-Type": "application/json" } : {}) },
+    body: corpo ? JSON.stringify(corpo) : undefined,
+  });
+  if (r.status === 401) { sair(); throw new Error("senha"); }
+  if (!r.ok) throw new Error("Erro " + r.status);
+  return r.json();
+}
+
+async function carregar() {
+  $("#atualizar").textContent = "…";
+  try {
+    const d = await api();
+    pedidos = d.pedidos; vapid = d.vapid;
+    desenhar();
+    // Não refazer a ficha aberta (perdia o que estás a escrever); só abre a do endereço na 1.ª vez.
+    if (!$("#ficha").classList.contains("aberta")) abrirDoEndereco();
+  } catch (e) {
+    if (e.message !== "senha") $("#lista").innerHTML = `<div class="vazio">Não consegui carregar os pedidos. Verifica a internet e carrega em ↻.</div>`;
+  } finally { $("#atualizar").textContent = "↻"; }
+}
+
+function desenhar() {
+  const novos = pedidos.filter(p => p.estado === "novo").length;
+  $("#titulo").textContent = novos ? `Pedidos · ${novos} novo${novos > 1 ? "s" : ""}` : "Pedidos";
+  if (navigator.setAppBadge) { try { novos ? navigator.setAppBadge(novos) : navigator.clearAppBadge(); } catch {} }
+
+  const q = $("#pesquisa").value.trim().toLowerCase();
+  let lista = pedidos.filter(p =>
+    filtro === "todos" ? true :
+    filtro === "ativos" ? ATIVOS.includes(p.estado) :
+    filtro === "fechados" ? !ATIVOS.includes(p.estado) : p.estado === filtro);
+  if (q) lista = lista.filter(p => [p.nome, p.telefone, p.email, p.produto, p.ideia, p.notas].join(" ").toLowerCase().includes(q));
+  // Os mais urgentes primeiro quando são pedidos a tratar
+  if (filtro === "ativos" || filtro === "novo") lista.sort((a, b) => (diasAte(a.data) ?? 999) - (diasAte(b.data) ?? 999) || (b.criado || "").localeCompare(a.criado || ""));
+
+  $("#lista").innerHTML = lista.length ? lista.map(p => `
+    <button class="cartao" data-id="${esc(p.id)}">
+      <div class="l1"><span class="nome">${esc(p.nome || "Sem nome")}</span><span class="pill e-${esc(p.estado)}">${esc(ESTADOS[p.estado] || p.estado)}</span></div>
+      <div class="prod">${esc(p.produto || "A ideia do cliente")}${p.quantidade && p.quantidade !== "1" ? ` · ${esc(p.quantidade)} un.` : ""}</div>
+      <div class="l3">${prazoHTML(p)}<span>Recebido ${esc(horaPT(p.criado))}</span>${p.preco ? `<span>· ${esc(p.preco)} €</span>` : ""}</div>
+    </button>`).join("") : `<div class="vazio">${q ? "Nada encontrado." : "Sem pedidos aqui. 🎉"}</div>`;
+  desenharAvisos();
+}
+
+function desenharAvisos() {
+  const avisos = [];
+  const ios = /iPhone|iPad|iPod/.test(navigator.userAgent);
+  if (ios && !instalada()) {
+    avisos.push(`<div class="aviso"><b>Instala no ecrã principal</b>No Safari, carrega em <b style="display:inline">Partilhar</b> (o quadrado com a seta ↑) e depois em <b style="display:inline">Adicionar ao ecrã principal</b>. Assim fica como uma app e podes receber avisos de pedidos novos.</div>`);
+  } else if ("Notification" in window && "serviceWorker" in navigator && "PushManager" in window && vapid && Notification.permission !== "granted") {
+    avisos.push(`<div class="aviso"><b>Avisos de pedidos novos</b>Recebe uma notificação no telemóvel sempre que alguém fizer um pedido no site.<br><button class="btn" id="ativar-avisos">Ativar avisos</button></div>`);
+  }
+  $("#avisos").innerHTML = avisos.join("");
+  const b = $("#ativar-avisos");
+  if (b) b.onclick = ativarAvisos;
+}
+
+function b64ParaBytes(b64) {
+  const pad = "=".repeat((4 - b64.length % 4) % 4);
+  const s = atob((b64 + pad).replace(/-/g, "+").replace(/_/g, "/"));
+  return Uint8Array.from(s, c => c.charCodeAt(0));
+}
+async function ativarAvisos() {
+  try {
+    const perm = await Notification.requestPermission();
+    if (perm !== "granted") { alertaSuave("Os avisos ficaram desligados. Podes ligá-los nas Definições do iPhone → Notificações → Pedidos."); return; }
+    const reg = await navigator.serviceWorker.ready;
+    const sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64ParaBytes(vapid) });
+    await api("POST", { subscription: sub.toJSON() }, "?acao=subscrever");
+    await api("POST", {}, "?acao=testar");
+    alertaSuave("Avisos ligados ✓ Deves receber uma notificação de teste agora.");
+    desenharAvisos();
+  } catch (e) { alertaSuave("Não consegui ligar os avisos neste telemóvel."); }
+}
+function alertaSuave(txt) {
+  $("#avisos").innerHTML = `<div class="aviso">${esc(txt)}</div>`;
+}
+
+function produtoHTML(p) {
+  const c = codigo(p), info = produtos[c];
+  if (!c) return "";
+  const foto = info && info.imagem ? `<img src="${esc(info.imagem)}" alt="" referrerpolicy="no-referrer">` : `<div class="sem">${esc((info && info.icone) || "🎁")}</div>`;
+  return `<div class="produto">${foto}<div><div style="font-weight:700">${esc(info ? info.nome : p.produto)}</div>
+    <div style="color:var(--cinza);font-size:14px">${esc(c)}${info && info.precoDesde ? ` · no site: a partir de ${info.precoDesde.toFixed(2).replace(".", ",")} €` : " · no site: preço sob orçamento"}</div></div></div>`;
+}
+
+function abrirFicha(id) {
+  const p = pedidos.find(x => x.id === id);
+  if (!p) return;
+  if (location.hash !== "#" + id) history.pushState(null, "", "#" + id);
+  const outros = pedidos.filter(x => x.id !== p.id && telIntl(x.telefone) && telIntl(x.telefone) === telIntl(p.telefone));
+  const msg = `Olá ${p.nome}! Obrigada pelo seu pedido no site do Ninho do Dragão${p.produto ? ` (${p.produto.replace(/\s*\(ND-[^)]+\)/, "")})` : ""}. `;
+  $("#ficha").innerHTML = `
+    <header><button class="voltar" id="voltar">‹ Pedidos</button><h1></h1></header>
+    <main>
+      <div style="font-size:24px;font-weight:800;margin:6px 4px 2px">${esc(p.nome || "Sem nome")}</div>
+      <div style="margin:0 4px 6px;color:var(--cinza);font-size:14px">Pedido nº ${esc(p.numero)} · recebido ${esc(horaPT(p.criado))}</div>
+      ${outros.length ? `<div class="aviso">Este cliente tem mais ${outros.length} pedido${outros.length > 1 ? "s" : ""}: ${outros.map(o => `<a href="#${esc(o.id)}">${esc(o.produto || "a ideia dele")}</a>`).join(", ")}.</div>` : ""}
+      <div class="acoes">
+        ${p.telefone ? `<a class="btn verde" href="https://wa.me/${telIntl(p.telefone)}?text=${encodeURIComponent(msg)}" target="_blank">WhatsApp</a>
+        <a class="btn cinza" href="tel:+${telIntl(p.telefone)}">Ligar</a>` : `<span></span><span></span>`}
+        ${p.email ? `<a class="btn cinza" href="mailto:${esc(p.email)}">Email</a>` : `<span></span>`}
+      </div>
+
+      <div class="titulo-bloco">O pedido</div>
+      <div class="bloco">
+        ${produtoHTML(p)}
+        <div class="linha"><span>Produto</span><span>${esc(p.produto || "Não escolheu (só a ideia)")}</span></div>
+        <div class="linha"><span>Quantidade</span><span>${esc(p.quantidade || "-")}</span></div>
+        <div class="linha"><span>Para quando</span><span>${p.data ? prazoHTML({ ...p, estado: "novo" }) : "Não disse"}</span></div>
+        <div class="linha"><span>Entrega</span><span>${esc(p.entrega || "-")}${p.codigoPostal ? ` (${esc(p.codigoPostal)})` : ""}</span></div>
+        <div class="linha"><span>Telefone</span><span>${esc(p.telefone || "-")}</span></div>
+        <div class="linha"><span>Email</span><span>${esc(p.email || "-")}</span></div>
+      </div>
+      <div class="titulo-bloco">A ideia do cliente</div>
+      <div class="bloco"><div class="ideia">${esc(p.ideia || "-")}</div>
+        ${p.foto ? `<div class="linha"><span>Foto</span><span><a href="${esc(p.foto)}" target="_blank">Ver foto enviada</a></span></div>` : ""}
+      </div>
+
+      <div class="titulo-bloco">O meu controlo</div>
+      <div class="bloco" style="padding-bottom:14px">
+        <label class="campo" for="f-estado">Estado</label>
+        <select id="f-estado">${Object.entries(ESTADOS).map(([k, v]) => `<option value="${k}" ${p.estado === k ? "selected" : ""}>${v}</option>`).join("")}</select>
+        <label class="campo" for="f-preco">Preço combinado (€)</label>
+        <input id="f-preco" inputmode="decimal" value="${esc(p.preco)}" placeholder="Ex.: 25,80">
+        <label class="campo" style="display:flex;gap:10px;align-items:center"><input id="f-sinal" type="checkbox" style="width:22px;height:22px" ${p.sinalPago ? "checked" : ""}> Sinal de 50% pago</label>
+        <label class="campo" for="f-fornecedor">Fornecedor</label>
+        <input id="f-fornecedor" value="${esc(p.fornecedor)}" placeholder="Ex.: Pubeivil / Stamina">
+        <label class="campo" for="f-ref">Referência do artigo</label>
+        <input id="f-ref" value="${esc(p.referencia)}" placeholder="Ex.: 1301 Noel">
+        <label class="campo" for="f-notas">Notas</label>
+        <textarea id="f-notas" placeholder="Cores, tamanhos, o que combinaste…">${esc(p.notas)}</textarea>
+        <button class="btn" id="f-guardar" style="width:100%;margin-top:14px">Guardar</button>
+        <div class="ok" id="f-ok"></div>
+      </div>
+    </main>`;
+  $("#ficha").classList.add("aberta");
+  $("#ficha").scrollTop = 0;
+  $("#voltar").onclick = () => history.back();
+  $("#f-guardar").onclick = async () => {
+    const b = $("#f-guardar"); b.disabled = true; b.textContent = "A guardar…";
+    try {
+      const { pedido } = await api("PATCH", {
+        id: p.id, estado: $("#f-estado").value, preco: $("#f-preco").value.trim(), sinalPago: $("#f-sinal").checked,
+        fornecedor: $("#f-fornecedor").value.trim(), referencia: $("#f-ref").value.trim(), notas: $("#f-notas").value,
+      });
+      Object.assign(p, pedido);
+      $("#f-ok").textContent = "Guardado ✓";
+      desenhar();
+    } catch { $("#f-ok").textContent = "Não consegui guardar. Tenta outra vez."; }
+    b.disabled = false; b.textContent = "Guardar";
+  };
+}
+function fecharFicha() { $("#ficha").classList.remove("aberta"); $("#ficha").innerHTML = ""; }
+function abrirDoEndereco() {
+  const id = location.hash.slice(1);
+  if (id && pedidos.some(p => p.id === id)) abrirFicha(id); else fecharFicha();
+}
+window.addEventListener("popstate", abrirDoEndereco);
+window.addEventListener("hashchange", abrirDoEndereco);
+
+function sair() { senha = ""; guardar("painel-senha", null); $("#app").hidden = true; $("#entrar").hidden = false; }
+function mostrarApp() { $("#entrar").hidden = true; $("#app").hidden = false; carregar(); }
+
+$("#form-entrar").onsubmit = async e => {
+  e.preventDefault();
+  senha = $("#senha").value.trim();
+  try { await api(); guardar("painel-senha", senha); mostrarApp(); }
+  catch { $("#erro-entrar").textContent = "Palavra-passe errada."; $("#entrar").hidden = false; }
+};
+$("#lista").onclick = e => { const c = e.target.closest(".cartao"); if (c) abrirFicha(c.dataset.id); };
+$("#filtros").onclick = e => {
+  const b = e.target.closest("button"); if (!b) return;
+  filtro = b.dataset.f;
+  document.querySelectorAll("#filtros button").forEach(x => x.classList.toggle("ativo", x === b));
+  desenhar();
+};
+$("#pesquisa").oninput = desenhar;
+$("#atualizar").onclick = carregar;
+document.addEventListener("visibilitychange", () => { if (!document.hidden && senha) carregar(); });
+setInterval(() => { if (!document.hidden && senha) carregar(); }, 60000);
+
+fetch("/painel/produtos.json").then(r => r.ok ? r.json() : {}).then(d => { produtos = d; if (pedidos.length) desenhar(); }).catch(() => {});
+if ("serviceWorker" in navigator) navigator.serviceWorker.register("/painel/sw.js", { scope: "/painel/" }).catch(() => {});
+if (senha) mostrarApp(); else $("#entrar").hidden = false;
+</script>
+</body>
+</html>

@@ -1,0 +1,10 @@
+{
+  "name": "ninho-do-dragao-funcoes",
+  "private": true,
+  "description": "Dependências das funções do Netlify (painel de pedidos). O site está em client/.",
+  "type": "module",
+  "dependencies": {
+    "@netlify/blobs": "^8.2.0",
+    "web-push": "^3.6.7"
+  }
+}

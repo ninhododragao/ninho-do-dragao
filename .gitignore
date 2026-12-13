@@ -1,2 +1,5 @@
 .vercel
 .env*.local
+
+# Pacotes instalados (o Netlify instala-os sozinho)
+node_modules/

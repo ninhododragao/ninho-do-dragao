@@ -5,6 +5,18 @@
 [functions]
   directory = "netlify/functions"
 
+# App de pedidos (instalar no iPhone a partir de ninhododragao.pt/painel)
+[[redirects]]
+  from = "/painel"
+  to = "/painel/"
+  status = 301
+
+[[headers]]
+  for = "/painel/*"
+  [headers.values]
+    X-Robots-Tag = "noindex"
+    Cache-Control = "no-cache"
+
 # Endereços antigos usados no Instagram
 [[redirects]]
   from = "/natal"
