@@ -9,6 +9,10 @@ import Layout, { AZUL, FONTE, WA_MSG } from "@/components/Layout";
 import { AREAS, PRODUTOS, areaPorId, produtoPorCodigo } from "@/data/loja";
 
 const MAX_MB = 8;
+// Prazo mínimo: a produção demora 5 a 8 dias depois do sinal e das imagens, por isso só aceitamos datas daqui a 8 dias ou mais.
+const DIAS_MINIMOS = 8;
+const dataMinima = () => { const d = new Date(); d.setDate(d.getDate() + DIAS_MINIMOS); return d.toISOString().slice(0, 10); };
+const dataPT = (iso: string) => iso.split("-").reverse().join("/");
 
 const campo = { width: "100%", padding: "12px 14px", borderRadius: "10px", border: "2px solid #e5e7eb", fontSize: "16px", fontFamily: "inherit", boxSizing: "border-box" as const, background: "white" };
 const rotulo = { display: "block", fontFamily: FONTE, fontWeight: 700, fontSize: "14px", color: "#1a1a2e", marginBottom: "6px" };
@@ -44,6 +48,10 @@ export default function Pedido() {
   const enviar = async (e: React.FormEvent) => {
     e.preventDefault();
     setErro("");
+    if (f.data && f.data < dataMinima()) {
+      setErro(`Para ${dataPT(f.data)} já não conseguimos: cada peça é feita por encomenda e precisa de ${DIAS_MINIMOS} dias. Escolhe uma data a partir de ${dataPT(dataMinima())}, ou fala connosco no WhatsApp.`);
+      return;
+    }
     if (foto && foto.size > MAX_MB * 1024 * 1024) { setErro(`A imagem tem mais de ${MAX_MB} MB. Escolhe uma mais pequena ou envia-a depois pelo WhatsApp.`); return; }
     setEstado("a-enviar");
     const dados = new FormData();
@@ -125,10 +133,10 @@ export default function Pedido() {
             </div>
             <div>
               <label style={rotulo} htmlFor="data">Para quando?</label>
-              <input id="data" name="data" type="date" value={f.data} onChange={mudar} style={campo} />
+              <input id="data" name="data" type="date" min={dataMinima()} value={f.data} onChange={mudar} style={campo} />
             </div>
           </div>
-          <small style={{ color: "#6b7280", marginTop: "-8px" }}>A produção demora 5 a 8 dias depois de recebermos o sinal e as imagens.</small>
+          <small style={{ color: "#92400e", background: "#fffbeb", border: "1px solid #fde68a", borderRadius: "8px", padding: "8px 10px", marginTop: "-6px", lineHeight: 1.45 }}>⏳ Cada peça é feita por encomenda: precisamos de <strong>{DIAS_MINIMOS} dias</strong> a partir do sinal. A data mais próxima possível é <strong>{dataPT(dataMinima())}</strong>.</small>
 
           <div>
             <label style={rotulo} htmlFor="nome">Nome *</label>
