@@ -59,6 +59,15 @@
   .produto .sem { width:64px; height:64px; border-radius:10px; background:#f3f4f6; display:flex; align-items:center; justify-content:center; font-size:26px; }
   .titulo-bloco { font-size:13px; font-weight:700; color:var(--cinza); text-transform:uppercase; letter-spacing:.04em; margin:16px 4px 6px; }
   .ok { color:var(--verde); font-weight:700; text-align:center; margin-top:8px; min-height:20px; }
+  .abas { display:grid; grid-template-columns:1fr 1fr; background:#e5e7eb; border-radius:10px; padding:3px; margin-bottom:12px; }
+  .abas button { border:0; background:transparent; padding:9px; border-radius:8px; font:inherit; font-weight:700; font-size:15px; color:#4b5563; }
+  .abas button.ativo { background:#fff; color:var(--texto); box-shadow:0 1px 3px rgba(0,0,0,.12); }
+  .grupo { font-size:13px; font-weight:700; color:var(--cinza); text-transform:uppercase; letter-spacing:.04em; margin:16px 4px 6px; }
+  .prod-linha { display:flex; gap:12px; align-items:center; background:#fff; border:1px solid var(--linha); border-radius:12px; padding:10px 12px; margin-bottom:8px; width:100%; text-align:left; font:inherit; color:inherit; }
+  .prod-linha img, .prod-linha .sem { width:48px; height:48px; flex:0 0 48px; border-radius:8px; object-fit:contain; background:#f3f4f6; display:flex; align-items:center; justify-content:center; font-size:22px; }
+  .prod-linha .t { font-weight:700; font-size:15px; }
+  .prod-linha .s { font-size:13px; color:var(--cinza); margin-top:2px; }
+  .falta { color:#b45309; font-weight:700; }
   #entrar { max-width:380px; margin:60px auto; padding:0 20px; text-align:center; }
   #entrar img { width:96px; height:96px; border-radius:22px; }
   #entrar h2 { margin:14px 0 6px; }
@@ -87,6 +96,7 @@
   </header>
   <main>
     <div id="avisos"></div>
+    <div class="abas" id="abas"><button data-v="pedidos" class="ativo">Pedidos</button><button data-v="produtos">Produtos</button></div>
     <input class="pesquisa" id="pesquisa" type="search" placeholder="Procurar nome, telefone, produto…">
     <div class="filtros" id="filtros">
       <button data-f="ativos" class="ativo">A tratar</button>
@@ -106,7 +116,8 @@ const ESTADOS = {
   pronto: "Pronto", entregue: "Entregue", cancelado: "Cancelado",
 };
 const ATIVOS = ["novo", "orcamento", "sinal", "producao", "pronto"];
-let pedidos = [], produtos = {}, vapid = "", filtro = "ativos";
+let pedidos = [], produtos = {}, produtosInfo = {}, vapid = "", filtro = "ativos", vista = "pedidos";
+const GRUPOS = { NA: "Natal", BB: "Bebé e criança", FE: "Festas e eventos", PR: "Presentes personalizados", EM: "Empresas e brindes", CA: "Escritório, lar e têxtil" };
 
 const guardar = (k, v) => { try { v == null ? localStorage.removeItem(k) : localStorage.setItem(k, v); } catch {} };
 const ler = k => { try { return localStorage.getItem(k); } catch { return null; } };
@@ -149,7 +160,7 @@ async function carregar() {
   $("#atualizar").textContent = "…";
   try {
     const d = await api();
-    pedidos = d.pedidos; vapid = d.vapid;
+    pedidos = d.pedidos; vapid = d.vapid; produtosInfo = d.produtosInfo || {};
     desenhar();
     // Não refazer a ficha aberta (perdia o que estás a escrever); só abre a do endereço na 1.ª vez.
     if (!$("#ficha").classList.contains("aberta")) abrirDoEndereco();
@@ -159,6 +170,9 @@ async function carregar() {
 }
 
 function desenhar() {
+  $("#filtros").style.display = vista === "pedidos" ? "" : "none";
+  $("#pesquisa").placeholder = vista === "pedidos" ? "Procurar nome, telefone, produto…" : "Procurar produto, código, fornecedor…";
+  if (vista === "produtos") return desenharProdutos();
   const novos = pedidos.filter(p => p.estado === "novo").length;
   $("#titulo").textContent = novos ? `Pedidos · ${novos} novo${novos > 1 ? "s" : ""}` : "Pedidos";
   if (navigator.setAppBadge) { try { novos ? navigator.setAppBadge(novos) : navigator.clearAppBadge(); } catch {} }
@@ -179,6 +193,71 @@ function desenhar() {
       <div class="l3">${prazoHTML(p)}<span>Recebido ${esc(horaPT(p.criado))}</span>${p.preco ? `<span>· ${esc(p.preco)} €</span>` : ""}</div>
     </button>`).join("") : `<div class="vazio">${q ? "Nada encontrado." : "Sem pedidos aqui. 🎉"}</div>`;
   desenharAvisos();
+}
+
+function fotoProduto(info) {
+  return info && info.imagem ? `<img src="${esc(info.imagem)}" alt="" referrerpolicy="no-referrer">` : `<span class="sem">${esc((info && info.icone) || "🎁")}</span>`;
+}
+const euros = v => v == null || v === "" ? "" : String(v).replace(".", ",") + (String(v).includes("€") ? "" : " €");
+
+function desenharProdutos() {
+  const q = $("#pesquisa").value.trim().toLowerCase();
+  const codigos = Object.keys(produtos).sort();
+  const semFornecedor = codigos.filter(c => !(produtosInfo[c] && produtosInfo[c].fornecedor)).length;
+  let html = `<div class="aviso">Toca num produto para guardar o <b style="display:inline">fornecedor</b>, a <b style="display:inline">referência</b> e o preço real. Ficam guardados e aparecem sozinhos em cada pedido.${semFornecedor ? `<br><span class="falta">Faltam ${semFornecedor} de ${codigos.length} produtos.</span>` : ""}</div>`;
+  for (const [pref, nomeGrupo] of Object.entries(GRUPOS)) {
+    const lista = codigos.filter(c => c.startsWith("ND-" + pref + "-")).filter(c => {
+      if (!q) return true;
+      const i = produtosInfo[c] || {};
+      return [c, produtos[c].nome, i.fornecedor, i.referencia, i.notas].join(" ").toLowerCase().includes(q);
+    });
+    if (!lista.length) continue;
+    html += `<div class="grupo">${esc(nomeGrupo)}</div>` + lista.map(c => {
+      const p = produtos[c], i = produtosInfo[c] || {};
+      const preco = i.precoVenda ? euros(i.precoVenda) : p.precoDesde ? "desde " + euros(p.precoDesde.toFixed(2)) : "sem preço";
+      return `<button class="prod-linha" data-c="${esc(c)}">${fotoProduto(p)}<div><div class="t">${esc(p.nome)}</div>
+        <div class="s">${esc(c)} · ${esc(preco)}</div>
+        <div class="s">${i.fornecedor ? esc(i.fornecedor + (i.referencia ? " · " + i.referencia : "")) : `<span class="falta">⚠️ falta fornecedor</span>`}</div></div></button>`;
+    }).join("");
+  }
+  $("#lista").innerHTML = html;
+}
+
+function abrirProduto(c) {
+  const p = produtos[c]; if (!p) return;
+  const i = produtosInfo[c] || {};
+  if (location.hash !== "#p-" + c) history.pushState(null, "", "#p-" + c);
+  $("#ficha").innerHTML = `
+    <header><button class="voltar" id="voltar">‹ Produtos</button><h1></h1></header>
+    <main>
+      <div class="bloco"><div class="produto">${fotoProduto(p).replace('class="sem"', 'class="sem"')}<div><div style="font-weight:800;font-size:18px">${esc(p.nome)}</div>
+        <div style="color:var(--cinza);font-size:14px">${esc(c)} · no site: ${p.precoDesde ? "a partir de " + euros(p.precoDesde.toFixed(2)) : "preço sob orçamento"}</div></div></div></div>
+      <div class="bloco" style="padding-bottom:14px">
+        <label class="campo" for="p-forn">Fornecedor</label>
+        <input id="p-forn" value="${esc(i.fornecedor)}" placeholder="Ex.: Pubeivil / Stamina, Cifra, Valento…">
+        <label class="campo" for="p-ref">Referência do artigo</label>
+        <input id="p-ref" value="${esc(i.referencia)}" placeholder="Ex.: 1301 Noel">
+        <label class="campo" for="p-custo">Custo no fornecedor (€)</label>
+        <input id="p-custo" inputmode="decimal" value="${esc(i.custo)}" placeholder="Só tu vês isto">
+        <label class="campo" for="p-pv">Preço de venda (€)</label>
+        <input id="p-pv" inputmode="decimal" value="${esc(i.precoVenda)}" placeholder="${p.precoDesde ? "No site: " + euros(p.precoDesde.toFixed(2)) : "Ainda sem preço"}">
+        <label class="campo" for="p-notas">Notas</label>
+        <textarea id="p-notas" placeholder="Cores, tamanhos, técnica, mínimo de encomenda…">${esc(i.notas)}</textarea>
+        <button class="btn" id="p-guardar" style="width:100%;margin-top:14px">Guardar</button>
+        <div class="ok" id="p-ok"></div>
+      </div>
+    </main>`;
+  $("#ficha").classList.add("aberta"); $("#ficha").scrollTop = 0;
+  $("#voltar").onclick = () => history.back();
+  $("#p-guardar").onclick = async () => {
+    const b = $("#p-guardar"); b.disabled = true; b.textContent = "A guardar…";
+    try {
+      const r = await api("PATCH", { codigo: c, fornecedor: $("#p-forn").value.trim(), referencia: $("#p-ref").value.trim(),
+        custo: $("#p-custo").value.trim(), precoVenda: $("#p-pv").value.trim(), notas: $("#p-notas").value }, "?acao=produto");
+      produtosInfo[c] = r.info; $("#p-ok").textContent = "Guardado ✓"; desenhar();
+    } catch { $("#p-ok").textContent = "Não consegui guardar. Tenta outra vez."; }
+    b.disabled = false; b.textContent = "Guardar";
+  };
 }
 
 function desenharAvisos() {
@@ -218,9 +297,12 @@ function alertaSuave(txt) {
 function produtoHTML(p) {
   const c = codigo(p), info = produtos[c];
   if (!c) return "";
+  const li = produtosInfo[c] || {};
+  const extra = li.fornecedor ? `<div style="font-size:14px;margin-top:2px">📦 ${esc(li.fornecedor)}${li.referencia ? " · " + esc(li.referencia) : ""}${li.precoVenda ? " · " + esc(euros(li.precoVenda)) : ""}</div>`
+    : `<div style="font-size:13px;margin-top:2px"><a href="#p-${esc(c)}">⚠️ Falta o fornecedor: preencher</a></div>`;
   const foto = info && info.imagem ? `<img src="${esc(info.imagem)}" alt="" referrerpolicy="no-referrer">` : `<div class="sem">${esc((info && info.icone) || "🎁")}</div>`;
   return `<div class="produto">${foto}<div><div style="font-weight:700">${esc(info ? info.nome : p.produto)}</div>
-    <div style="color:var(--cinza);font-size:14px">${esc(c)}${info && info.precoDesde ? ` · no site: a partir de ${info.precoDesde.toFixed(2).replace(".", ",")} €` : " · no site: preço sob orçamento"}</div></div></div>`;
+    <div style="color:var(--cinza);font-size:14px">${esc(c)}${info && info.precoDesde ? ` · no site: a partir de ${info.precoDesde.toFixed(2).replace(".", ",")} €` : " · no site: preço sob orçamento"}</div>${extra}</div></div>`;
 }
 
 function abrirFicha(id) {
@@ -293,6 +375,7 @@ function abrirFicha(id) {
 function fecharFicha() { $("#ficha").classList.remove("aberta"); $("#ficha").innerHTML = ""; }
 function abrirDoEndereco() {
   const id = location.hash.slice(1);
+  if (id.startsWith("p-") && produtos[id.slice(2)]) return abrirProduto(id.slice(2));
   if (id && pedidos.some(p => p.id === id)) abrirFicha(id); else fecharFicha();
 }
 window.addEventListener("popstate", abrirDoEndereco);
@@ -307,7 +390,16 @@ $("#form-entrar").onsubmit = async e => {
   try { await api(); guardar("painel-senha", senha); mostrarApp(); }
   catch { $("#erro-entrar").textContent = "Palavra-passe errada."; $("#entrar").hidden = false; }
 };
-$("#lista").onclick = e => { const c = e.target.closest(".cartao"); if (c) abrirFicha(c.dataset.id); };
+$("#lista").onclick = e => {
+  const c = e.target.closest(".cartao"); if (c) return abrirFicha(c.dataset.id);
+  const p = e.target.closest(".prod-linha"); if (p) abrirProduto(p.dataset.c);
+};
+$("#abas").onclick = e => {
+  const b = e.target.closest("button"); if (!b) return;
+  vista = b.dataset.v; $("#pesquisa").value = "";
+  document.querySelectorAll("#abas button").forEach(x => x.classList.toggle("ativo", x === b));
+  desenhar();
+};
 $("#filtros").onclick = e => {
   const b = e.target.closest("button"); if (!b) return;
   filtro = b.dataset.f;

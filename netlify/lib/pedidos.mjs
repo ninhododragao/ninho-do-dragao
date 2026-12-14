@@ -80,3 +80,26 @@ export async function notificar({ titulo, texto, url = "/painel/" }) {
   }
   return enviados;
 }
+
+/* ── Lista de produtos (código ND- → fornecedor, referência, preço real) ──
+ * Preenchida pela Laila no separador "Produtos" da app. Os que já sabemos (fotos reais da Stamina no site)
+ * vêm pré-preenchidos; o que ela guardar substitui estes valores. */
+export const infoProdutos = () => getStore({ name: "produtos-info", consistency: "strong" });
+
+const CONHECIDOS = {
+  "ND-NA-01": { fornecedor: "Pubeivil / Stamina", referencia: "1301 Noel (vermelha com punho branco)" },
+  "ND-NA-02": { fornecedor: "Pubeivil / Stamina", referencia: "1852 Calgary", notas: "Por confirmar: é esta a caneca de Natal que usas?" },
+  "ND-NA-08": { fornecedor: "Pubeivil / Stamina", referencia: "1511 Filey (porta-fotos)" },
+  "ND-NA-10": { fornecedor: "Pubeivil / Stamina", referencia: "1304 Klaus (íman)" },
+  "ND-NA-11": { fornecedor: "Pubeivil / Stamina", referencia: "1300 Santa (vermelho com faixa branca)" },
+};
+export const CAMPOS_PRODUTO = ["fornecedor", "referencia", "custo", "precoVenda", "notas"];
+
+export async function listarInfoProdutos() {
+  const s = infoProdutos();
+  const { blobs } = await s.list();
+  const guardados = Object.fromEntries(await Promise.all(blobs.map(async b => [b.key, await s.get(b.key, { type: "json" })])));
+  const todos = { ...CONHECIDOS };
+  for (const [k, v] of Object.entries(guardados)) if (v) todos[k] = v; // o que a Laila guardou manda
+  return todos;
+}

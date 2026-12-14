@@ -2,10 +2,11 @@
  * API da app /painel (pedidos do site). Protegida pela palavra-passe PAINEL_SENHA (variável do Netlify).
  *   GET    /api/painel                     → { pedidos, vapid }
  *   PATCH  /api/painel   { id, ...campos }  → guarda estado, preço, notas, fornecedor…
+ *   PATCH  /api/painel?acao=produto { codigo, fornecedor, referencia, custo, precoVenda, notas } → lista de produtos
  *   POST   /api/painel?acao=subscrever { subscription }  → ativa notificações neste telemóvel
  *   POST   /api/painel?acao=testar          → envia uma notificação de teste
  */
-import { ESTADOS, importarAnteriores, listar, notificar, pedidos, subscricoes } from "../lib/pedidos.mjs";
+import { CAMPOS_PRODUTO, ESTADOS, importarAnteriores, infoProdutos, listar, listarInfoProdutos, notificar, pedidos, subscricoes } from "../lib/pedidos.mjs";
 import { createHash } from "node:crypto";
 
 const json = (d, status = 200) => Response.json(d, { status, headers: { "Cache-Control": "no-store" } });
@@ -18,7 +19,18 @@ export default async (req) => {
   const url = new URL(req.url);
   if (req.method === "GET") {
     await importarAnteriores();
-    return json({ pedidos: await listar(), vapid: process.env.VAPID_PUBLIC || "" });
+    const [lista, produtosInfo] = await Promise.all([listar(), listarInfoProdutos()]);
+    return json({ pedidos: lista, produtosInfo, vapid: process.env.VAPID_PUBLIC || "" });
+  }
+
+  if (req.method === "PATCH" && url.searchParams.get("acao") === "produto") {
+    const corpo = await req.json();
+    if (!/^ND-[A-Z0-9-]+$/.test(corpo.codigo || "")) return json({ erro: "Código inválido" }, 400);
+    const info = {};
+    for (const k of CAMPOS_PRODUTO) info[k] = String(corpo[k] ?? "").slice(0, 500);
+    info.atualizado = new Date().toISOString();
+    await infoProdutos().setJSON(corpo.codigo, info);
+    return json({ codigo: corpo.codigo, info });
   }
 
   if (req.method === "PATCH") {
